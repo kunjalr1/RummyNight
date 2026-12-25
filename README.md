@@ -1,4 +1,4 @@
-# Rummy night
+# RummyNight
 
 A score keeper for Indian rummy. One person keeps score; the app tracks the dealer, rounds, timer and totals.
 

@@ -1,6 +1,6 @@
 {
-  "name": "Rummy night",
-  "short_name": "Rummy night",
+  "name": "RummyNight",
+  "short_name": "RummyNight",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
