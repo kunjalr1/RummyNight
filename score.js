@@ -10,6 +10,9 @@ const Rummy = (() => {
     : (g.pts[p] ?? 0) * mult(g);
   const value = (g, p) => g.pack[p] === 'early' ? 0 : (g.val[p] ?? 0);
 
+  // A funter turned up as the joker acts as the ace of spades
+  const repeats = (joker, prev) => { const rank = c => c === 'Jok' ? 'A' : c; return !!joker && rank(joker) === rank(prev); };
+
   function score(g) {
     const out = {};
     for (const p of g.players) {
@@ -92,6 +95,6 @@ const Rummy = (() => {
   }
   function reseat(s, order, dealer) { s.seats = [...order, ...s.seats.filter(p => !order.includes(p))]; s.dealer = dealer ?? order.at(-1); }
 
-  return { CAP, PACK, mult, points, value, score, problem, totals, active, toDeal, isLast, playsFirst, create, save, nextRound, undo, leave, sitOut, comeBack, join, reseat };
+  return { CAP, PACK, mult, repeats, points, value, score, problem, totals, active, toDeal, isLast, playsFirst, create, save, nextRound, undo, leave, sitOut, comeBack, join, reseat };
 })();
 if (typeof module !== 'undefined') module.exports = Rummy;
