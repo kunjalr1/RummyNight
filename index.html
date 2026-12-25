@@ -106,6 +106,8 @@ td small{display:block;color:var(--soft)}
 <div id="app"></div>
 <div id="say" role="status" aria-live="polite"></div>
 <script src="score.js"></script>
+<script src="sync.js"></script>
+<script src="config.js"></script>
 <script>
 {
 const KEY='rummy-1',$=s=>document.querySelector(s),R=Rummy;
@@ -120,7 +122,45 @@ const fresh=()=>({people:[],sessions:[],cur:null,view:'home',setup:null,draft:nu
 let D;
 const nm=id=>D.people.find(p=>p.id===id)?.name??'Player';
 const S=()=>D.sessions.find(s=>s.id===D.cur);
-const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{say('This device is not saving scores. Write them down.')}};
+const keep=()=>{Sync.stamp(D.sessions,Date.now());Sync.stamp(D.people,Date.now());save();push()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{say('This device is not saving scores. Write them down.')}};
+
+// Account. cloud stays null until the sign-in code has loaded, and the app works without it.
+const KINDS={sessions:'sessions',players:'people'};
+let cloud=null,user=null,ready={},sending=new Map(),syncErr='';
+const waiting=()=>Object.values(KINDS).reduce((n,k)=>n+Sync.unsaved(D[k]).length,0);
+const failed=e=>{console.error(e);syncErr=e.code==='permission-denied'?'Your account refused the save. The database rules may not be published yet.':'Could not reach your account. Reload to try again.';if(D.view==='home')draw()};
+function push(){
+  if(!cloud||!user||syncErr)return;
+  for(const kind in KINDS)if(ready[kind])for(const r of Sync.unsaved(D[KINDS[kind]])){
+    const k=kind+'/'+r.id,mod=r.mod;if(sending.get(k)===mod)continue;sending.set(k,mod);
+    cloud.put(kind,Sync.outgoing(r)).then(()=>{const now=D[KINDS[kind]].find(x=>x.id===r.id);if(now)now.up=Math.max(now.up??0,mod);save();showStatus()},failed).finally(()=>{if(sending.get(k)===mod)sending.delete(k)});
+  }
+}
+const status=()=>{
+  if(!user)return D.owner?'Signed out. New scores are only on this device until you sign in again.':"Scores are saved only on this device. They don't sync, and clearing the browser's data erases them.";
+  if(syncErr)return `Not saved to your account. ${syncErr} Scores are still on this device.`;
+  const n=waiting();return !ready.sessions||!ready.players?'Connecting to your account. Scores are on this device.':n?'Saving to your account. Scores are on this device.':'All scores are saved to your account.';
+};
+const showStatus=()=>{const e=$('#sync');if(e)e.textContent=status()};
+const on={
+  user(u){
+    user=u;ready={};syncErr='';sending.clear();
+    if(u){if(D.owner&&D.owner!==u.uid)D=fresh();D.owner=u.uid}
+    save();if(D.view==='home')draw();
+  },
+  records(kind,list){
+    const k=KINDS[kind];D[k]=Sync.merge(D[k],list);ready[kind]=true;
+    if(kind==='sessions')D.sessions.sort((a,b)=>b.start-a.start);
+    // Don't redraw under someone who is typing or part-way through recording a game
+    if(['setup','record','players'].includes(D.view)){save();push()}else draw();
+  },
+  error:failed
+};
+async function connect(){
+  if(typeof firebaseConfig==='undefined')return;
+  try{cloud=(await import('./cloud.js')).connect(firebaseConfig,Object.keys(KINDS),on);if(D.view==='home')draw()}catch(e){console.error(e)}
+}
 let tt;const say=t=>{const e=$('#say');e.textContent=t;e.className='toast';clearTimeout(tt);tt=setTimeout(()=>{e.textContent='';e.className=''},2600)};
 
 const head=(t,back,extra='')=>`<header>${back?`<button class="bare" data-a="go" data-v="${back}">Back</button>`:''}<h1>${esc(t)}</h1>${extra}</header>`;
@@ -136,8 +176,9 @@ home(){
   return `<div class="hero"><div><h1>Rummy night</h1><p>Seat everyone, play, and tap in the score.</p>${btn('new','Start a session','','go')}</div>
   <svg viewBox="0 0 320 210" aria-hidden="true">${[[-26,'4','#b3172f',1],[-9,'Q','#2b0a18',0],[8,'7','#b3172f',1],[25,'A','#2b0a18',0]].map(([r,t,c,h])=>`<g transform="rotate(${r} 160 330)"><rect x="112" y="26" width="104" height="150" rx="11" fill="#5a0a2c" opacity=".55"/><rect x="108" y="20" width="104" height="150" rx="11" fill="#fffaf4"/><text x="120" y="54" font-family="Baloo 2" font-weight="800" font-size="32" fill="${c}">${t}</text><path transform="translate(160 104) scale(1.5)" fill="${c}" d="${h?'M0 17C-22 0-17-15-8-15c5 0 8 5 8 7 0-2 3-7 8-7 9 0 14 15-8 32z':'M0-18C20 0 17 11 9 11 5 11 3 9 2 6c0 6 2 9 5 12H-7c3-3 5-6 5-12-1 3-3 5-7 5-8 0-11-11 9-29z'}"/></g>`).join('')}</svg></div>
   <main>${open.length?`<h2>Carry on</h2><div>${open.map(card).join('')}</div>`:''}${done.length?`<h2>Finished</h2><div>${done.map(card).join('')}</div>`:''}
-  <div class="row" style="margin-top:18px">${btn('go','House rules','rules')}${btn('wipe',D.sure?'Tap again to erase everything':'Erase all scores')}</div>
-  <p class="soft" style="margin-top:14px">Scores are saved only on this device. They don't sync, and clearing the browser's data erases them.</p></main>`},
+  <div class="row" style="margin-top:18px">${btn('go','House rules','rules')}${btn('wipe',D.sure?(user?'Tap again to erase from every device':'Tap again to erase everything'):'Erase all scores')}</div>
+  <h2>Your account</h2>${user?`<p>Signed in as <b>${esc(user.email??user.displayName??'you')}</b>.</p>`:''}<p class="soft" id="sync">${esc(status())}</p>
+  ${user?btn('signout','Sign out'):cloud?btn('signin','Sign in with Google'):''}</main>`},
 
 setup(){
   const u=D.setup,on=u.on,cut=u.mode==='cut',o=cut?cutOrder(u):null;
@@ -227,7 +268,18 @@ const A={
 go(v){D.view=v;D.draft=null},
 new(){D.setup={on:[],cards:{},mode:'cut',dealer:null};D.view='setup'},
 open(v){D.cur=v;D.view=S().end?'summary':'table'},
-wipe(){if(D.sure)D=fresh();else{D.sure=true;return 1}},
+wipe(){
+  if(!D.sure){D.sure=true;return 1}
+  if(!user){const o=D.owner;D=fresh();if(o)D.owner=o;return}
+  if(!navigator.onLine||!ready.sessions||!ready.players)return void say('Connect to the internet to erase your account\u2019s scores');
+  const all=Object.keys(KINDS).flatMap(k=>D[KINDS[k]].map(r=>[k,r.id])),o=D.owner;
+  D=fresh();D.owner=o;cloud.remove(all).then(()=>say('Everything is erased'),failed);
+},
+signin(){cloud.signIn().catch(e=>{console.error(e);if(!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code))say(e.code==='auth/unauthorized-domain'?'This web address isn\u2019t allowed to sign in yet':e.code==='auth/popup-blocked'?'The browser blocked the sign-in window':'Sign-in didn\u2019t work. Try again.')})},
+signout(){
+  if(waiting())return void say('Some scores aren\u2019t saved to your account yet. Try again when they are.');
+  cloud.signOut().then(()=>{D=fresh();draw()});
+},
 pick(v){const u=D.setup;if(u.on.includes(v)){u.on=u.on.filter(p=>p!==v);delete u.cards[v]}else if(u.on.length<10)u.on.push(v);else say('Ten players is the most')},
 mode(v){D.setup.mode=v},dealer(v){D.setup.dealer=v},
 mv(v){const o=D.setup.on,i=o.indexOf(v);if(i>0)[o[i-1],o[i]]=[o[i],o[i-1]]},
@@ -272,7 +324,9 @@ document.addEventListener('submit',e=>{e.preventDefault();const id=person($('#np
 setInterval(tick,1000);
 try{D=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!D?.people)D=fresh();
+Sync.load(D.sessions);Sync.load(D.people);
 draw();
+connect();
 }
 </script>
 </body>
