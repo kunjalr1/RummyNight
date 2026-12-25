@@ -29,7 +29,7 @@ test('lowest card deals first, then clockwise, and a round is one deal each', ()
   assert.ok(Object.values(R.totals(s)).reduce((x, y) => x + y) === 0);
 });
 
-test('a joker repeats on rank, and a funter counts as an ace', () => {
-  assert.ok(R.repeats('4', '4') && R.repeats('Jok', 'A') && R.repeats('A', 'Jok') && R.repeats('Jok', 'Jok'));
-  assert.ok(!R.repeats('4', '5') && !R.repeats('', '') && !R.repeats('A', undefined));
+test('a joker repeats on rank, and a funter does not repeat an ace', () => {
+  assert.ok(R.repeats('4', '4') && R.repeats('Jok', 'Jok'));
+  assert.ok(!R.repeats('Jok', 'A') && !R.repeats('A', 'Jok') && !R.repeats('4', '5') && !R.repeats('', '') && !R.repeats('A', undefined));
 });

@@ -113,9 +113,9 @@ td small{display:block;color:var(--soft)}
 <body>
 <div id="app"></div>
 <div id="say" role="status" aria-live="polite"></div>
-<script src="score.js?v=2"></script>
-<script src="sync.js?v=2"></script>
-<script src="config.js?v=2"></script>
+<script src="score.js?v=3"></script>
+<script src="sync.js?v=3"></script>
+<script src="config.js?v=3"></script>
 <script>
 {
 const KEY='rummy-1',$=s=>document.querySelector(s),R=Rummy;
@@ -267,7 +267,7 @@ rules(){
   <h2>Scoring</h2><ul><li>Everyone else gives the winner their points.</li><li>Values are settled between every pair of players, whoever won.</li></ul>
   <h2>Counting points</h2><ul><li>Aces and face cards are 10. Other cards are their face value.</li><li>You need a pure sequence, such as 7, 8, 9 of one suit, before anything can be deducted.</li><li>Next comes a second sequence, pure or with a joker. After that, triplets of different suits.</li><li>Jokers, funters, paplu and thaplu are never counted.</li><li>Divide by 10 and round to the nearest, with halves going down: 5 is 0, 25 is 2, 67 is 7. The most you can lose is 8.</li></ul>
   <h2>Counting values</h2>${T(['Cards held','Values'],[['Funter (joker face card)','1'],['Exact joker, such as the 4 of hearts','1'],['Paplu or thaplu, the 3 or 5 of hearts','1'],['Two of any one of these','3'],['Two identical jokers','2'],['Marriage: 3, 4, 5 of hearts','5'],['Tanala: three of a kind in the same suit','1, or 2 if declared at the deal, before anyone plays']])}
-  <p>If the joker turned up is itself a funter, it acts as the ace of spades. The app treats it as an ace when checking for a repeat joker.</p>
+  <p>If the joker turned up is itself a funter, it acts as the ace of spades. An ace and then a funter isn’t a repeat joker.</p>
   <h2>Packing</h2>${T(['','Points','Values'],[['Early pack, before your first turn','2, even on a repeat joker (to be confirmed)','Pays, earns none'],['Mid-pack, after playing once','4, or 8 on a repeat joker','Pays and earns']])}
   <h2>Special games</h2>${T(['','Effect'],[['Repeat joker: same rank as last game','Points and the cap double'],['Hand rummy: declare on your first turn without drawing','Points double for everyone'],['Pick dick: declare right after your first draw','No change']])}
   <h2>Cut for seats</h2><p>Highest card picks any seat. The rest sit clockwise, highest to lowest. The lowest deals first. Only at the start or between rounds.</p>

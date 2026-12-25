@@ -10,8 +10,8 @@ const Rummy = (() => {
     : (g.pts[p] ?? 0) * mult(g);
   const value = (g, p) => g.pack[p] === 'early' ? 0 : (g.val[p] ?? 0);
 
-  // A funter turned up as the joker acts as the ace of spades
-  const repeats = (joker, prev) => { const rank = c => c === 'Jok' ? 'A' : c; return !!joker && rank(joker) === rank(prev); };
+  // Same rank as the last game's joker. A funter acts as the ace of spades but doesn't repeat an ace.
+  const repeats = (joker, prev) => !!joker && joker === prev;
 
   function score(g) {
     const out = {};
