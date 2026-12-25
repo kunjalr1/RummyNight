@@ -178,7 +178,7 @@ home(){
   <main>${open.length?`<h2>Carry on</h2><div>${open.map(card).join('')}</div>`:''}${done.length?`<h2>Finished</h2><div>${done.map(card).join('')}</div>`:''}
   <div class="row" style="margin-top:18px">${btn('go','House rules','rules')}${btn('wipe',D.sure?(user?'Tap again to erase from every device':'Tap again to erase everything'):'Erase all scores')}</div>
   <h2>Your account</h2>${user?`<p>Signed in as <b>${esc(user.email??user.displayName??'you')}</b>.</p>`:''}<p class="soft" id="sync">${esc(status())}</p>
-  ${user?btn('signout','Sign out'):cloud?btn('signin','Sign in with Google'):''}</main>`},
+  <div>${user?btn('signout','Sign out'):cloud?btn('signin','Sign in with Google'):''}</div></main>`},
 
 setup(){
   const u=D.setup,on=u.on,cut=u.mode==='cut',o=cut?cutOrder(u):null;
